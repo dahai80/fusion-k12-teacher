@@ -79,11 +79,10 @@ class SubjectExpert:
        返回JSON: {{"simple_explanation": "简单解释", "example": "生活例子", "visualization": "可视化建议", "common_misconceptions": ["常见误解"], "extension": "拓展知识"}}"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": (BNUP_SYSTEM_PROMPT + "\n" + BNUP_VISUAL_ROUTING_PROMPT) if subject == "数学" else f"你是一位{grade}年级{subject}教师，用学生能理解的语言解释概念。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 # A6: concept explanations reach students directly, all fields
                 # pass safety filtering
@@ -107,11 +106,10 @@ class SubjectExpert:
         err_msg = "Parse failed"
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": (BNUP_SYSTEM_PROMPT + "\n" + BNUP_VISUAL_ROUTING_PROMPT) if subject == "数学" else "你是一位经验丰富的学科教师，设计高质量的练习题。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.4)
-            data = self._parse_json(response)
             if data:
                 # A6: question/hints/answer/explanation reach students
                 # directly, all fields pass safety filtering
@@ -146,11 +144,10 @@ class SubjectExpert:
 返回JSON: {{"title": "项目名称", "driving_question": "驱动性问题", "objectives": ["学习目标"], "materials": ["所需材料"], "procedure": ["步骤"], "expected_outcomes": ["预期成果"], "rubric": "评价标准"}}"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位STEM教育专家，设计跨学科的项目式学习方案。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 # A6: STEM plan text and lists pass safety filtering
                 return self._filter_dict(data, grade)
@@ -174,11 +171,10 @@ class SubjectExpert:
 返回JSON: {{"title": "活动名称", "objective": "学习目标", "materials": ["材料"], "procedure": ["步骤"], "differentiation": {{"beginner": "初级支持", "intermediate": "中级", "advanced": "高级"}} }}"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位语言教学专家，设计互动式语言学习活动。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.4)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 # A6: language activity text and lists pass safety filtering
                 return self._filter_dict(data, grade)

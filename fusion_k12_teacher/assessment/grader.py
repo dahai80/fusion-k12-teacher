@@ -128,11 +128,10 @@ class AssessmentEngine:
         err_msg = ""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位经验丰富的语文教师，公正、细致地批改学生作文。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.2)
-            data = self._parse_json(response)
             if data:
                 total = _to_float(data.get("total", 100), 100)
                 score = _to_float(data.get("score", 0), 0)
@@ -168,11 +167,10 @@ class AssessmentEngine:
         err_msg = ""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": BNUP_SYSTEM_PROMPT + "\n你是一位数学老师，严格但友好地批改数学作业。满分10分。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.2)
-            data = self._parse_json(response)
             if data:
                 total = _to_float(data.get("total", 10), 10)
                 score = _to_float(data.get("score", 0), 0)
@@ -209,11 +207,10 @@ class AssessmentEngine:
 返回JSON: {{"overall_score": 85, "skills": {{"技能名": 掌握度(0-100)}}, "strengths": ["优势领域"], "areas_to_improve": ["待提高领域"], "teacher_notes": "教师评语"}}"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位负责任的教师，撰写客观、鼓励性的学习报告。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if data:
                 overall = float(data.get("overall_score", 0) or 0)
                 overall = max(0.0, min(overall, 100.0))
@@ -246,11 +243,10 @@ class AssessmentEngine:
 返回JSON格式，每项包含：维度名称、分值、4个等级(优秀/良好/合格/需改进)的描述。"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位课程设计专家，设计清晰、可操作的评分标准。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 return data
             logger.error("Rubric generation failed: LLM returned empty or unparseable output")

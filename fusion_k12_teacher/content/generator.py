@@ -74,11 +74,10 @@ class ContentGenerator:
 返回JSON: {{"title": "标题", "instructions": "答题说明", "sections": [{{"title": "板块名", "questions": [{{"question": "题目", "type": "题型", "points": 分值}}]}}], "answer_key": "答案"}}"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位教材编写专家，设计高质量的练习题。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 instructions = self._filter_output(_bound_str(data.get("instructions", "")), grade_s)
                 answer_key = self._filter_output(_bound_str(data.get("answer_key", "")), grade_s)
@@ -129,11 +128,10 @@ class ContentGenerator:
 返回JSON数组，每项包含：front(正面), back(背面), hint(提示)"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位教学设计师，制作有效的学习闪卡。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, list):
                 # ENG-12: card content reaches students directly, every field
                 # passes _filter_output
@@ -165,11 +163,10 @@ class ContentGenerator:
 返回JSON数组，每项包含：slide_number, title, content, teacher_notes, visual_suggestion"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位课件设计专家，制作结构清晰、视觉美观的课件。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, list):
                 # ENG-12: slide content reaches students directly, text fields
                 # pass _filter_output
@@ -202,11 +199,10 @@ class ContentGenerator:
 返回JSON: {{"title": "游戏名", "type": "游戏类型", "objective": "学习目标", "rules": ["规则"], "materials": ["所需材料"], "duration": "时长", "setup": "准备步骤", "variations": ["变体玩法"], "debrief": "总结讨论问题"}}"""
         try:
             # i18n: user-facing — LLM system prompt (product content), keep Chinese.
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位教育游戏设计师，设计有趣又有教育意义的课堂游戏。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.4)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 # ENG-12: game content reaches students directly, text fields
                 # and list items pass _filter_output

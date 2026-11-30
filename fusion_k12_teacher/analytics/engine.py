@@ -105,12 +105,11 @@ class AnalyticsEngine:
 
         llm_err = ""
         try:
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 # i18n: user-facing
                 {"role": "system", "content": "你是一位资深教学分析师，擅长从数据中提炼教学洞察。"},
                 {"role": "user", "content": summary},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 llm_weak = []
                 for wp in data.get("weak_knowledge_points", []):
@@ -216,12 +215,11 @@ class AnalyticsEngine:
 
         llm_err = ""
         try:
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 # i18n: user-facing
                 {"role": "system", "content": "你是一位教育数据分析师，善于从学情数据中提炼洞察。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 llm_level = data.get("overall_level", overall_level)
                 if llm_level not in ("struggling", "standard", "advanced"):
@@ -324,12 +322,11 @@ class AnalyticsEngine:
 ]"""
 
         try:
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 # i18n: user-facing
                 {"role": "system", "content": "你是一位教育心理学专家，擅长错题归因和学情诊断。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, list):
                 out = []
                 for e in data:
@@ -415,12 +412,11 @@ class AnalyticsEngine:
 
         llm_err = ""
         try:
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 # i18n: user-facing
                 {"role": "system", "content": "你是一位经验丰富的教师，擅长设计针对性补救方案。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 raw_ex = data.get("exercises", [])
                 # ENG-18: passing exercises through raw would carry arbitrary keys/oversized fields; whitelist keys + bounded + dicts only

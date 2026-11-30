@@ -65,11 +65,10 @@ class PersonalizationEngine:
 返回JSON: {{"goals": ["分解目标"], "units": [{{"title": "单元名", "duration": "建议时长", "activities": ["活动"], "mastery_criteria": "掌握标准"}}], "prerequisites": ["前置知识"], "estimated_duration": "总体预计时长"}}"""
         try:
             # i18n: user-facing (LLM system prompt, Chinese teaching product)
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位教育心理学家和课程设计师，为每个学生制定个性化学习路径。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if data:
                 # A6: learning-path text fields go through safety filtering — unit titles/activities/
                 # mastery criteria reach students directly
@@ -107,11 +106,10 @@ class PersonalizationEngine:
 返回JSON: {{"mastered_skills": ["已掌握技能"], "developing_skills": ["发展中技能"], "needs_support": ["需支持技能"], "overall_level": "整体水平(beginner/developing/proficient/advanced)", "recommendations": ["教学建议"]}}"""
         try:
             # i18n: user-facing (LLM system prompt, Chinese teaching product)
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位教育评估专家，准确诊断学生的能力水平。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.2)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 # A6: diagnosis recommendations reach students directly; filter strings and lists
                 out = {}
@@ -141,11 +139,10 @@ class PersonalizationEngine:
 返回JSON: {{"resources": [{{"type": "视频/文章/练习/游戏", "title": "资源名", "description": "说明", "duration": "时长", "difficulty": "难度"}}], "practice_plan": "练习计划", "parent_tips": "家长辅导建议"}}"""
         try:
             # i18n: user-facing (LLM system prompt, Chinese teaching product)
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 {"role": "system", "content": "你是一位教育顾问，为学生推荐最适合的学习资源。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 # A6: resource descriptions/practice plans/parent tips reach students directly; filter strings and lists
                 out = {}

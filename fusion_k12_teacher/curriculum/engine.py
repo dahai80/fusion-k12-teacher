@@ -150,12 +150,11 @@ class CurriculumEngine:
             standards=standards_str,
         )
         try:
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 # i18n: user-facing
                 {"role": "system", "content": (BNUP_SYSTEM_PROMPT + "\n" + BNUP_VISUAL_ROUTING_PROMPT) if subject_s == "数学" else "你是一位专业K-12教师，生成符合课程标准的结构化教案。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if data:
                 plan = LessonPlan(
                     id=f"lp_{int(datetime.now().timestamp())}_{uuid.uuid4().hex[:6]}",
@@ -204,12 +203,11 @@ class CurriculumEngine:
 
 返回JSON格式，每道题包含：question, type, options(选择题), answer, points, difficulty(easy/medium/hard)"""
         try:
-            response = await self.mlx.chat([
+            questions = await self.mlx.chat_json([
                 # i18n: user-facing
                 {"role": "system", "content": (BNUP_SYSTEM_PROMPT + "\n" + BNUP_VISUAL_ROUTING_PROMPT) if subject_s == "数学" else "你是一位专业K-12教师，生成适合学生年龄段的测验题目。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            questions = self._parse_json(response)
             if isinstance(questions, list):
                 # ENG-13: skip non-dict items (string/None), tolerate non-int points, no more crash
                 # A6: question stems/options/answers pass the safety filter — content reaching students must be clean
@@ -259,12 +257,11 @@ class CurriculumEngine:
 单元主题: {unit_s}
 请返回JSON格式，包含每周的教学主题、学习目标、主要活动和评估方式。"""
         try:
-            response = await self.mlx.chat([
+            data = await self.mlx.chat_json([
                 # i18n: user-facing
                 {"role": "system", "content": (BNUP_SYSTEM_PROMPT + "\n" + BNUP_VISUAL_ROUTING_PROMPT) if subject_s == "数学" else "你是一位课程设计专家，设计完整的单元教学计划。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
-            data = self._parse_json(response)
             if isinstance(data, dict):
                 if "unit_title" not in data:
                     data["unit_title"] = unit_s

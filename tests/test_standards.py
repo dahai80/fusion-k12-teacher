@@ -357,6 +357,7 @@ class TestDifferentiationEngineMock:
     @pytest.mark.asyncio
     async def test_generate_differentiated_lesson(self):
         self.engine.mlx.chat = AsyncMock(return_value=self.mock_response)
+        self.engine.mlx.chat_json = wrap_chat_json(AsyncMock(return_value=self.mock_response))
         result = await self.engine.generate_differentiated_lesson("数学", "3", "分数")
         assert isinstance(result, DifferentiatedContent)
         assert result.topic == "分数"
@@ -374,6 +375,7 @@ class TestDifferentiationEngineMock:
             {"question": "1+1=?", "type": "选择", "answer": "2", "points": 5, "difficulty": "easy"}
         ])
         self.engine.mlx.chat = AsyncMock(return_value=quiz_response)
+        self.engine.mlx.chat_json = wrap_chat_json(AsyncMock(return_value=quiz_response))
         result = await self.engine.generate_differentiated_quiz("数学", "3", "分数", num_questions=3)
         assert isinstance(result, DifferentiatedContent)
         assert result.topic == "分数"
@@ -381,6 +383,7 @@ class TestDifferentiationEngineMock:
     @pytest.mark.asyncio
     async def test_generate_differentiated_lesson_failure(self):
         self.engine.mlx.chat = AsyncMock(side_effect=Exception("LLM error"))
+        self.engine.mlx.chat_json = wrap_chat_json(AsyncMock(side_effect=Exception("LLM error")))
         result = await self.engine.generate_differentiated_lesson("数学", "3", "分数")
         assert isinstance(result, DifferentiatedContent)
         # E3: failed tier degrades to an empty LayerContent, via the layers dict
@@ -391,6 +394,7 @@ class TestDifferentiationEngineMock:
     @pytest.mark.asyncio
     async def test_parse_json_with_code_block(self):
         self.engine.mlx.chat = AsyncMock(return_value='```json\n{"explanation": "test"}\n```')
+        self.engine.mlx.chat_json = wrap_chat_json(AsyncMock(return_value='```json\n{"explanation": "test"}\n```'))
         result = await self.engine._generate_layer(
             "数学", "3", "分数", "standard", 45, ""
         )
@@ -402,6 +406,7 @@ class TestDifferentiationEngineMock:
             {"group_name": "A组(基础)", "task_description": "基础任务", "expected_output": "基础成果", "time_allocation": "15分钟"},
         ])
         self.engine.mlx.chat = AsyncMock(return_value=group_response)
+        self.engine.mlx.chat_json = wrap_chat_json(AsyncMock(return_value=group_response))
         tasks = await self.engine._generate_group_tasks("数学", "3", "分数", 45)
         assert len(tasks) == 1
         assert tasks[0].group_name == "A组(基础)"
@@ -415,7 +420,24 @@ class TestDifferentiationEngineMock:
             return self.mock_response
 
         self.engine.mlx.chat = capture_chat
+        self.engine.mlx.chat_json = wrap_chat_json(capture_chat)
         await self.engine.generate_differentiated_lesson("数学", "3", "分数")
         assert len(call_args) >= 3
         user_msg = call_args[0][1]["content"]
         assert "课标对齐要求" in user_msg
+
+
+def wrap_chat_json(chat_fn):
+    # Test shim mirroring MLXClient.chat_json: engines migrated to chat_json
+    # call it on the stubbed client, so wrap each chat stub the same way —
+    # parse the reply, raise on unusable (engines' except paths then degrade
+    # exactly as they do in production on exhausted retries).
+    from fusion_k12_teacher._parse import parse_json
+
+    async def chat_json(messages, **kwargs):
+        data = parse_json(await chat_fn(messages, **kwargs))
+        if data is None:
+            raise ValueError("chat_json exhausted attempts (stub reply unparseable)")
+        return data
+
+    return chat_json

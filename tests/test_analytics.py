@@ -425,6 +425,7 @@ class TestAnalyticsEngineLLM:
     def _make_engine(self, mock_response: str):
         mlx = MagicMock()
         mlx.chat = AsyncMock(return_value=mock_response)
+        mlx.chat_json = wrap_chat_json(AsyncMock(return_value=mock_response))
         return AnalyticsEngine(mlx=mlx)
 
     @pytest.mark.asyncio
@@ -552,6 +553,7 @@ class TestAnalyticsEngineLLM:
     async def test_generate_class_report_fallback(self):
         mlx = MagicMock()
         mlx.chat = AsyncMock(side_effect=Exception("LLM down"))
+        mlx.chat_json = wrap_chat_json(AsyncMock(side_effect=Exception("LLM down")))
         engine = AnalyticsEngine(mlx=mlx)
         profile = ClassProfile(
             class_id="C1", subject="数学", grade="三年级",
@@ -573,6 +575,7 @@ class TestAnalyticsEngineLLM:
     async def test_build_class_profile_llm_failure(self):
         mlx = MagicMock()
         mlx.chat = AsyncMock(side_effect=Exception("LLM down"))
+        mlx.chat_json = wrap_chat_json(AsyncMock(side_effect=Exception("LLM down")))
         engine = AnalyticsEngine(mlx=mlx)
         assessments = [
             StudentAssessment(
@@ -590,6 +593,7 @@ class TestAnalyticsEngineLLM:
     async def test_analyze_errors_llm_failure(self):
         mlx = MagicMock()
         mlx.chat = AsyncMock(side_effect=Exception("LLM down"))
+        mlx.chat_json = wrap_chat_json(AsyncMock(side_effect=Exception("LLM down")))
         engine = AnalyticsEngine(mlx=mlx)
         responses = [{"question_id": "q1", "correct": False, "student_answer": "wrong"}]
         result = await engine.analyze_errors("数学", "三年级", responses)
@@ -600,6 +604,7 @@ class TestAnalyticsEngineLLM:
     async def test_generate_remedial_plan_llm_failure(self):
         mlx = MagicMock()
         mlx.chat = AsyncMock(side_effect=Exception("LLM down"))
+        mlx.chat_json = wrap_chat_json(AsyncMock(side_effect=Exception("LLM down")))
         engine = AnalyticsEngine(mlx=mlx)
         wp = WeakPoint(
             knowledge_point_id="kp1", knowledge_point_name="分数",
@@ -608,3 +613,19 @@ class TestAnalyticsEngineLLM:
         result = await engine.generate_remedial_plan("S001", "数学", "三年级", [wp])
         assert len(result.weak_points) == 1
         assert len(result.strategies) >= 1
+
+
+def wrap_chat_json(chat_fn):
+    # Test shim mirroring MLXClient.chat_json: engines migrated to chat_json
+    # call it on the stubbed client, so wrap each chat stub the same way —
+    # parse the reply, raise on unusable (engines' except paths then degrade
+    # exactly as they do in production on exhausted retries).
+    from fusion_k12_teacher._parse import parse_json
+
+    async def chat_json(messages, **kwargs):
+        data = parse_json(await chat_fn(messages, **kwargs))
+        if data is None:
+            raise ValueError("chat_json exhausted attempts (stub reply unparseable)")
+        return data
+
+    return chat_json
