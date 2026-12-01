@@ -7,8 +7,8 @@ doc_type: changelog
 title: { zh: "Fusion-K12-Teacher 变更记录", en: "Fusion-K12-Teacher changelog" }
 audience: engineer
 status: draft
-version: 2.2.10
-updated: 2026-11-26
+version: 2.2.11
+updated: 2026-12-01
 owner: "@dahai"
 source_of_truth:
   - CHANGELOG.md
@@ -16,6 +16,10 @@ source_of_truth:
 ---
 
 # Changelog
+
+## 2.2.11
+
+- feat: add `MLXClient.chat_json()` response-level retry (PR #48) — retries empty/unparseable LLM replies (budget via `FUSION_K12_CHAT_JSON_RETRIES`, default 2, `0` disables) before engines degrade; migrated 25 `chat` + `_parse_json` call sites across 7 engines to the single-call pattern (fusion-core v0.16.0 #61); direct unit tests for retry semantics.
 
 ## 2.2.10
 
