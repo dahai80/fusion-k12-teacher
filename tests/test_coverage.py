@@ -240,6 +240,7 @@ class TestSubjectDeep:
             # i18n: user-facing
             return '{"simple_explanation": "植物利用阳光制造养分", "example": "树叶在阳光下变绿", "visualization": "画阳光箭头照向叶子", "common_misconceptions": ["植物吃土"], "extension": "光合作用与呼吸作用的关系"}'
         expert.mlx.chat = mock_chat
+        expert.mlx.chat_json = wrap_chat_json(mock_chat)
         # i18n: user-facing
         result = await expert.explain_concept("科学", "5", "光合作用")
         assert isinstance(result, dict)
@@ -254,6 +255,7 @@ class TestSubjectDeep:
             # i18n: user-facing
             return '{"question": "3×4=?", "hints": ["想3个4相加"], "answer": "12", "explanation": "3乘4等于12", "skills": ["乘法"]}'
         expert.mlx.chat = mock_chat
+        expert.mlx.chat_json = wrap_chat_json(mock_chat)
         # i18n: user-facing
         ex = await expert.generate_exercise("数学", "3", "乘法", difficulty="hard")
         assert ex.topic == "乘法"
@@ -271,6 +273,7 @@ class TestSubjectDeep:
             # i18n: user-facing
             return '{"title": "水循环探究", "driving_question": "水去哪了", "objectives": ["理解蒸发"], "materials": ["杯子"], "procedure": ["观察"], "expected_outcomes": ["能画出循环图"], "rubric": "参与度评分"}'
         expert.mlx.chat = mock_chat
+        expert.mlx.chat_json = wrap_chat_json(mock_chat)
         # i18n: user-facing
         result = await expert.stem_project("5", "水循环", duration="4课时")
         assert isinstance(result, dict)
@@ -287,6 +290,7 @@ class TestSubjectDeep:
             # i18n: user-facing
             return '{"title": "动物听力游戏", "objective": "辨动物叫声", "materials": ["音频"], "procedure": ["听辨"], "differentiation": {"beginner": "看图选", "intermediate": "听音选", "advanced": "听写"}}'
         expert.mlx.chat = mock_chat
+        expert.mlx.chat_json = wrap_chat_json(mock_chat)
         # i18n: user-facing
         result = await expert.language_activity("3", "英语", "听力", "动物")
         assert isinstance(result, dict)
@@ -580,6 +584,7 @@ class TestMockSuccess:
             '{"title": "分数", "objectives": ["理解分数"], "materials": ["课本"], "procedures": [{"step": 1, "activity": "导入"}], "assessment": "提问", "homework": "练习"}'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         plan = await engine.generate_lesson_plan("数学", "3", "分数")
         _assert_prompt(captured, "数学", "3", "分数")
@@ -593,6 +598,7 @@ class TestMockSuccess:
         async def mock_chat(messages, temperature=0.7, max_tokens=4096):
             return "invalid json"
         engine.mlx.chat = mock_chat
+        engine.mlx.chat_json = wrap_chat_json(mock_chat)
         # i18n: user-facing
         plan = await engine.generate_lesson_plan("数学", "3", "分数")
         assert plan.title == "分数"
@@ -606,6 +612,7 @@ class TestMockSuccess:
             '[{"question": "1+1=?", "type": "multiple_choice", "options": ["1","2","3"], "answer": "2", "points": 5, "difficulty": "easy"}]'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         quiz = await engine.generate_quiz("数学", "3", "加法", num_questions=1)
         _assert_prompt(captured, "数学", "3", "加法")
@@ -620,6 +627,7 @@ class TestMockSuccess:
             '{"score": 85, "total": 100, "feedback": "Good", "strengths": ["清晰"], "improvements": ["细节"], "rubric_scores": {"内容": 40}}'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         result = await engine.grade_essay("test essay")
         _assert_prompt(captured, "test essay")
         assert result.score == 85
@@ -635,6 +643,7 @@ class TestMockSuccess:
             '{"score": 10, "total": 10, "correct": true, "feedback": "正确", "mistakes": []}'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         result = await engine.grade_math("2+2=?", "4", "4")
         _assert_prompt(captured, "2+2=?", "4")
         assert result.score == 10
@@ -648,6 +657,7 @@ class TestMockSuccess:
             '{"overall_score": 90, "skills": {"运算": 95}, "strengths": ["计算"], "areas_to_improve": ["应用"], "teacher_notes": "好"}'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         report = await engine.generate_report("张三", "数学", "3", [])
         _assert_prompt(captured, "张三", "数学", "3")
@@ -664,6 +674,7 @@ class TestMockSuccess:
             '{"simple_explanation": "光合作用就是植物用阳光制造食物", "example": "阳光照在叶子上", "common_misconceptions": ["植物不需要阳光"]}'
         )
         expert.mlx.chat = chat
+        expert.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         result = await expert.explain_concept("科学", "5", "光合作用")
         _assert_prompt(captured, "科学", "5", "光合作用")
@@ -678,6 +689,7 @@ class TestMockSuccess:
             '{"goals": ["掌握分数"], "units": [{"title": "分数入门", "duration": "2周", "activities": ["练习"], "mastery_criteria": "80%"}], "prerequisites": ["整数"], "estimated_duration": "4周"}'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         path = await engine.create_learning_path("张三", "3", "数学", "掌握分数")
         _assert_prompt(captured, "张三", "3", "数学", "掌握分数")
@@ -693,6 +705,7 @@ class TestMockSuccess:
             '{"title": "分数练习", "instructions": "认真答题", "sections": [{"title": "选择题", "questions": [{"question": "1/2=?", "type": "choice", "points": 5}]}], "answer_key": "0.5"}'
         )
         gen.mlx.chat = chat
+        gen.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         ws = await gen.generate_worksheet("数学", "3", "分数", num_questions=1)
         _assert_prompt(captured, "数学", "3", "分数")
@@ -708,6 +721,7 @@ class TestMockSuccess:
             '[{"front": "1/2", "back": "0.5", "hint": "一半"}, {"front": "1/4", "back": "0.25", "hint": "四分之一"}]'
         )
         gen.mlx.chat = chat
+        gen.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         cards = await gen.generate_flashcards("数学", "3", "分数", count=2)
         _assert_prompt(captured, "数学", "3", "分数")
@@ -722,6 +736,7 @@ class TestMockSuccess:
             '[{"slide_number": 1, "title": "引言", "content": "什么是分数", "teacher_notes": "举例说明"}]'
         )
         gen.mlx.chat = chat
+        gen.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         slides = await gen.generate_lesson_slides("数学", "3", "分数", num_slides=1)
         _assert_prompt(captured, "数学", "3", "分数")
@@ -736,6 +751,7 @@ class TestMockSuccess:
             '{"title": "分数大冒险", "type": "board", "objective": "掌握分数", "rules": ["掷骰子前进"], "materials": ["骰子"], "duration": "15分钟", "setup": "打印棋盘", "variations": ["难度升级"], "debrief": "学到了什么"}'
         )
         gen.mlx.chat = chat
+        gen.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         result = await gen.generate_educational_game("数学", "3", "分数")
         _assert_prompt(captured, "数学", "3", "分数")
@@ -750,6 +766,7 @@ class TestMockSuccess:
             '{"mastered_skills": ["加法"], "developing_skills": ["减法"], "needs_support": ["乘法"], "overall_level": "developing", "recommendations": ["多练习"]}'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         result = await engine.diagnose_skills("数学", "3", [])
         _assert_prompt(captured, "数学", "3")
@@ -764,6 +781,7 @@ class TestMockSuccess:
             '{"resources": [{"type": "视频", "title": "分数入门", "description": "动画教学", "duration": "5分钟", "difficulty": "easy"}], "practice_plan": "每天10题", "parent_tips": "鼓励孩子"}'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         result = await engine.recommend_resources("张三", "3", "数学", "分数")
         # prompt contains grade/student/weakness, not subject
@@ -780,6 +798,7 @@ class TestMockSuccess:
             '{"criteria": [{"name": "内容", "points": 40, "levels": {"优秀": "内容丰富", "良好": "基本完整"}}]}'
         )
         engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
         # i18n: user-facing
         result = await engine.generate_rubric("作文", "5")
         _assert_prompt(captured, "作文", "5")
@@ -794,3 +813,19 @@ class TestMockSuccess:
         # test chat failure (fusion-mlx unavailable)
         with pytest.raises(Exception):
             await client.chat([{"role": "user", "content": "hi"}])
+
+
+def wrap_chat_json(chat_fn):
+    # Test shim mirroring MLXClient.chat_json: engines migrated to chat_json
+    # call it on the stubbed client, so wrap each chat stub the same way —
+    # parse the reply, raise on unusable (engines' except paths then degrade
+    # exactly as they do in production on exhausted retries).
+    from fusion_k12_teacher._parse import parse_json
+
+    async def chat_json(messages, **kwargs):
+        data = parse_json(await chat_fn(messages, **kwargs))
+        if data is None:
+            raise ValueError("chat_json exhausted attempts (stub reply unparseable)")
+        return data
+
+    return chat_json

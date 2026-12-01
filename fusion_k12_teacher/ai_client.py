@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 
 from ._keys import gateway_client_key
+from ._parse import parse_json
 from .errors import NonDegradableError, classify_http_status
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,20 @@ def _env_url() -> str:
 
 def _env_model() -> str:
     return os.environ.get("FUSION_MLX_MODEL", _FALLBACK_MODEL)
+
+
+_CHAT_JSON_RETRIES_ENV = "FUSION_K12_CHAT_JSON_RETRIES"
+
+
+def _chat_json_retries() -> int:
+    raw = os.environ.get(_CHAT_JSON_RETRIES_ENV)
+    if not raw:
+        return 2
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        logger.warning("invalid %s=%r, using default 2", _CHAT_JSON_RETRIES_ENV, raw)
+        return 2
 
 
 # Cloud-mode switch (#28 migration review): when FUSION_MLX_CLOUD=1, all requests use strict OpenAI-compatible semantics.
@@ -225,6 +240,40 @@ class MLXClient:
                     continue
                 raise
         raise last_exc if last_exc else RuntimeError("chat failed")
+
+    async def chat_json(
+        self,
+        messages: list[dict[str, str]],
+        temperature: float = 0.7,
+        max_tokens: int = 4096,
+        model: str = "",
+        grammar: str | None = None,
+        adapters: str | None = None,
+        attempts: int | None = None,
+    ) -> Any:
+        # Response-level retry (fusion-core v0.16.0 #61 pattern): the HTTP
+        # layer retries transport failures only; empty or unparseable replies
+        # are retried here until parse_json succeeds. Success path is a
+        # single call. attempts = retries after the first try (default from
+        # FUSION_K12_CHAT_JSON_RETRIES, 2; 0 disables). Exhaustion raises
+        # ValueError so engines' existing except paths degrade unchanged.
+        total = (attempts if attempts is not None else _chat_json_retries()) + 1
+        last_text = ""
+        for i in range(total):
+            text = await self.chat(
+                messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                model=model,
+                grammar=grammar,
+                adapters=adapters,
+            )
+            data = parse_json(text)
+            if data is not None:
+                return data
+            last_text = str(text or "")
+            logger.warning("chat_json attempt %d/%d: empty or unparseable reply", i + 1, total)
+        raise ValueError(f"chat_json exhausted {total} attempts (empty or unparseable reply), preview={last_text[:120]!r}")
 
     async def _dispatch_chat(
         self,

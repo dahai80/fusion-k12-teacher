@@ -203,6 +203,7 @@ class TestPerfBaseline:
         async def mock_chat(prompt, **kw):
             return '{"ok": true}'
         c.chat = mock_chat
+        c.chat_json = wrap_chat_json(mock_chat)
 
         import asyncio
 
@@ -239,3 +240,19 @@ class TestPerfBaseline:
         # all 8000 requests counted
         assert 'k12_request_total{route="/api/x",status="200"} 8000.0' in out
         assert elapsed < 3.0, f"Metrics concurrent write stall: {elapsed:.2f}s"
+
+
+def wrap_chat_json(chat_fn):
+    # Test shim mirroring MLXClient.chat_json: engines migrated to chat_json
+    # call it on the stubbed client, so wrap each chat stub the same way —
+    # parse the reply, raise on unusable (engines' except paths then degrade
+    # exactly as they do in production on exhausted retries).
+    from fusion_k12_teacher._parse import parse_json
+
+    async def chat_json(messages, **kwargs):
+        data = parse_json(await chat_fn(messages, **kwargs))
+        if data is None:
+            raise ValueError("chat_json exhausted attempts (stub reply unparseable)")
+        return data
+
+    return chat_json

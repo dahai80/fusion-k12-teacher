@@ -261,13 +261,11 @@ class DifferentiationEngine:
     "extension": "拓展练习（如有）"
 }}"""
 
-        response = await self.mlx.chat([
+        data = await self.mlx.chat_json([
             # i18n: user-facing
             {"role": "system", "content": f"你是一位专业K-12教师，为{config['label']}设计适合的练习工作纸。"},
             {"role": "user", "content": prompt},
         ], temperature=0.3)
-
-        data = self._parse_json(response)
         if data:
             return LayerContent(
                 explanation=self._filter_output(_bound_str(data.get("explanation", "")), grade),
@@ -308,13 +306,11 @@ class DifferentiationEngine:
     "extension": "拓展内容（如有）"
 }}"""
 
-        response = await self.mlx.chat([
+        data = await self.mlx.chat_json([
             # i18n: user-facing
             {"role": "system", "content": f"你是一位专业K-12教师，擅长为{config['label']}设计差异化教学材料。"},
             {"role": "user", "content": prompt},
         ], temperature=0.3)
-
-        data = self._parse_json(response)
         if data:
             return LayerContent(
                 explanation=self._filter_output(_bound_str(data.get("explanation", "")), grade),
@@ -347,13 +343,11 @@ class DifferentiationEngine:
 
 返回JSON格式，每道题包含：question, type(选择/填空/解答), options(选择题), answer, hint, points, difficulty"""
 
-        response = await self.mlx.chat([
+        questions = await self.mlx.chat_json([
             # i18n: user-facing
             {"role": "system", "content": f"你是一位专业K-12教师，为{config['label']}生成适合的测验题目。"},
             {"role": "user", "content": prompt},
         ], temperature=0.3)
-
-        questions = self._parse_json(response)
         if isinstance(questions, list):
             return LayerContent(
                 # i18n: user-facing

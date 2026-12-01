@@ -137,7 +137,9 @@ class TestCurriculumPlan:
     async def test_curriculum_plan(self, client):
         from fusion_k12_teacher import serve as srv
         srv.mlx_client.chat = _mock_chat(MOCK_LESSON_PLAN)
+        srv.mlx_client.chat_json = wrap_chat_json(_mock_chat(MOCK_LESSON_PLAN))
         srv.curriculum_engine.mlx.chat = _mock_chat(MOCK_LESSON_PLAN)
+        srv.curriculum_engine.mlx.chat_json = wrap_chat_json(_mock_chat(MOCK_LESSON_PLAN))
         resp = await client.post("/api/curriculum/plan", json={
             "grade": "3", "subject": "数学", "topic": "分数",
         })
@@ -152,6 +154,7 @@ class TestAssessmentGrade:
     async def test_assessment_grade(self, client):
         from fusion_k12_teacher import serve as srv
         srv.assessment_engine.mlx.chat = _mock_chat(MOCK_MATH_GRADE)
+        srv.assessment_engine.mlx.chat_json = wrap_chat_json(_mock_chat(MOCK_MATH_GRADE))
         resp = await client.post("/api/assessment/grade", json={
             "question": "2+2=?", "answer": "4", "standard": "4",
         })
@@ -167,6 +170,7 @@ class TestSubjectExplain:
     async def test_subject_explain(self, client):
         from fusion_k12_teacher import serve as srv
         srv.subject_expert.mlx.chat = _mock_chat(MOCK_CONCEPT)
+        srv.subject_expert.mlx.chat_json = wrap_chat_json(_mock_chat(MOCK_CONCEPT))
         resp = await client.post("/api/subject/explain", json={
             "subject": "数学", "grade": "3", "concept": "分数",
         })
@@ -182,6 +186,7 @@ class TestPersonalizePath:
     async def test_personalize_path(self, client):
         from fusion_k12_teacher import serve as srv
         srv.personalization_engine.mlx.chat = _mock_chat(MOCK_LEARNING_PATH)
+        srv.personalization_engine.mlx.chat_json = wrap_chat_json(_mock_chat(MOCK_LEARNING_PATH))
         resp = await client.post("/api/personalize/path", json={
             "student_id": "张三", "progress": {"grade": "3", "subject": "数学", "goal": "掌握分数"},
         })
@@ -196,6 +201,7 @@ class TestContentGenerate:
     async def test_content_generate_worksheet(self, client):
         from fusion_k12_teacher import serve as srv
         srv.content_generator.mlx.chat = _mock_chat(MOCK_WORKSHEET)
+        srv.content_generator.mlx.chat_json = wrap_chat_json(_mock_chat(MOCK_WORKSHEET))
         resp = await client.post("/api/content/generate", json={
             "topic": "分数", "grade": "3", "style": "interactive",
         })
@@ -207,6 +213,7 @@ class TestContentGenerate:
     async def test_content_generate_flashcards(self, client):
         from fusion_k12_teacher import serve as srv
         srv.content_generator.mlx.chat = _mock_chat('[{"front": "1/2", "back": "0.5"}]')
+        srv.content_generator.mlx.chat_json = wrap_chat_json(_mock_chat('[{"front": "1/2", "back": "0.5"}]'))
         resp = await client.post("/api/content/generate", json={
             "topic": "分数", "grade": "3", "style": "flashcards",
         })
@@ -218,6 +225,7 @@ class TestContentGenerate:
     async def test_content_generate_slides(self, client):
         from fusion_k12_teacher import serve as srv
         srv.content_generator.mlx.chat = _mock_chat('[{"slide_number": 1, "title": "引言"}]')
+        srv.content_generator.mlx.chat_json = wrap_chat_json(_mock_chat('[{"slide_number": 1, "title": "引言"}]'))
         resp = await client.post("/api/content/generate", json={
             "topic": "分数", "grade": "3", "style": "slides",
         })
@@ -229,6 +237,7 @@ class TestContentGenerate:
     async def test_content_generate_game(self, client):
         from fusion_k12_teacher import serve as srv
         srv.content_generator.mlx.chat = _mock_chat('{"title": "分数大冒险", "type": "board", "objective": "掌握分数"}')
+        srv.content_generator.mlx.chat_json = wrap_chat_json(_mock_chat('{"title": "分数大冒险", "type": "board", "objective": "掌握分数"}'))
         resp = await client.post("/api/content/generate", json={
             "topic": "分数", "grade": "3", "style": "game",
         })
@@ -260,6 +269,7 @@ class TestGameFailure:
         # SRV-8: must trigger the engine parse-failure path (L201 returns {"error":...}), not a parseable dict
         # i18n: user-facing
         srv.content_generator.mlx.chat = _mock_chat("无法解析的非 JSON 文本")
+        srv.content_generator.mlx.chat_json = wrap_chat_json(_mock_chat("无法解析的非 JSON 文本"))
         resp = await client.post("/api/content/generate", json={
             "topic": "分数", "grade": "3", "style": "game",
         })
@@ -335,6 +345,7 @@ class TestStandardsEndpoints:
         mock_resp = '{"strategies":["数形结合"],"exercises":[{"topic":"万以内数","type":"填空","difficulty":"easy","count":3}],"timeline":"1周","estimated_duration":"20分钟"}'
         saved_chat = srv.mlx_client.chat
         srv.mlx_client.chat = _mock_chat(mock_resp)
+        srv.mlx_client.chat_json = wrap_chat_json(_mock_chat(mock_resp))
         try:
             resp = await client.post("/api/standards/remediate", json={
                 "subject": "数学", "grade": "3", "topic": "分数",
@@ -342,6 +353,7 @@ class TestStandardsEndpoints:
             })
         finally:
             srv.mlx_client.chat = saved_chat
+            srv.mlx_client.chat_json = wrap_chat_json(saved_chat)
         assert resp.status_code == 200
         data = resp.json()
         assert data["subject"] == "数学"
@@ -357,6 +369,7 @@ class TestStandardsEndpoints:
         from fusion_k12_teacher import serve as srv
         saved_chat = srv.mlx_client.chat
         srv.mlx_client.chat = _mock_chat("not-a-json")
+        srv.mlx_client.chat_json = wrap_chat_json(_mock_chat("not-a-json"))
         try:
             resp = await client.post("/api/standards/remediate", json={
                 "subject": "数学", "grade": "3", "topic": "分数",
@@ -364,6 +377,7 @@ class TestStandardsEndpoints:
             })
         finally:
             srv.mlx_client.chat = saved_chat
+            srv.mlx_client.chat_json = wrap_chat_json(saved_chat)
         assert resp.status_code == 200
         data = resp.json()
         assert data["error"]
@@ -481,6 +495,7 @@ class TestDifferentiationEndpoint:
         srv.differentiation_engine.mlx.chat = _mock_chat(
             '{"explanation": "分层讲解", "examples": ["例1"], "exercises": [], "hints": [], "extension": ""}'
         )
+        srv.differentiation_engine.mlx.chat_json = wrap_chat_json(srv.differentiation_engine.mlx.chat)
         resp = await client.post("/api/curriculum/plan-diff", json={
             "subject": "数学", "grade": "3", "topic": "分数", "duration": 45,
         })
@@ -645,3 +660,19 @@ class TestMetricsServe:
             assert resp.status_code == 403
         finally:
             os.environ.pop("FUSION_K12_ADMIN_API_KEY", None)
+
+
+def wrap_chat_json(chat_fn):
+    # Test shim mirroring MLXClient.chat_json: engines migrated to chat_json
+    # call it on the stubbed client, so wrap each chat stub the same way —
+    # parse the reply, raise on unusable (engines' except paths then degrade
+    # exactly as they do in production on exhausted retries).
+    from fusion_k12_teacher._parse import parse_json
+
+    async def chat_json(messages, **kwargs):
+        data = parse_json(await chat_fn(messages, **kwargs))
+        if data is None:
+            raise ValueError("chat_json exhausted attempts (stub reply unparseable)")
+        return data
+
+    return chat_json
