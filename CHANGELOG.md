@@ -7,7 +7,7 @@ doc_type: changelog
 title: { zh: "Fusion-K12-Teacher 变更记录", en: "Fusion-K12-Teacher changelog" }
 audience: engineer
 status: draft
-version: 2.2.12
+version: 2.2.13
 updated: 2026-12-12
 owner: "@dahai"
 source_of_truth:
@@ -16,6 +16,10 @@ source_of_truth:
 ---
 
 # Changelog
+
+## 2.2.13
+
+- fix: unwrap envelope objects in `generate_quiz` (PR #50) — cloud models (e.g. glm-5 via fusion-gateway) wrap the requested question array in `{"quiz_title": ..., "questions": [...]}`; the engine only accepted a bare list, so every cloud-backend quiz request degraded to the error Quiz. Common envelope keys (`questions`/`items`/`data`/`题目`) are now unwrapped before the list check; found during the Ubuntu cloud-form deployment (2026-12-12).
 
 ## 2.2.12
 
