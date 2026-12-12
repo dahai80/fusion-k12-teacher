@@ -22,13 +22,15 @@ test = [
     "uvicorn>=0.24.0",
     "apscheduler>=3.10.0",
     # CI test 矩阵依赖: sympy/networkx (math 模块判分/图谱), cryptography (加密判分用例)
+    # v2.2.12: cryptography 上限放宽到 <52 — 共享根 venv 的 pyopenssl/service-identity 要求 >=47/49,
+    # 旧的 <46 钉版安装时会降级破坏它们 (issue: Ubuntu 兼容性验证 2026-12-12); 加密用例在 50.x 全绿。
     "sympy>=1.12,<2.0",
     "networkx>=3.2,<4.0",
-    "cryptography>=42.0.0,<46.0.0",
+    "cryptography>=42.0.0,<52.0.0",
 ]
 web = ["fastapi>=0.104.0", "uvicorn>=0.24.0", "apscheduler>=3.10.0", "sqlalchemy>=2.0.0"]
 # M1-T2/T5/T12: cluster 模式 Postgres 后端 + AES-256-GCM 加密 + Redis 缓存/限流 — 可选, 缺失则回退 SQLite/明文/进程内。
-cluster = ["asyncpg>=0.29.0,<1.0.0", "cryptography>=42.0.0,<46.0.0", "redis>=5.0.0,<6.0.0"]
+cluster = ["asyncpg>=0.29.0,<1.0.0", "cryptography>=42.0.0,<52.0.0", "redis>=5.0.0,<6.0.0"]
 # 数学课程模块: SymPy 符号引擎(数值权威覆写) + networkx 知识图谱 DAG(Tarjan 校验) — 纯 Python 离线。
 math = ["sympy>=1.12,<2.0", "networkx>=3.2,<4.0"]
 # 数字人模块 (跨平台): LiveKit SFU + torch/librosa 加载 — 缺失则降级 StaticAvatar/WS-only。
