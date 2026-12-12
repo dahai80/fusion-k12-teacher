@@ -208,6 +208,16 @@ class CurriculumEngine:
                 {"role": "system", "content": (BNUP_SYSTEM_PROMPT + "\n" + BNUP_VISUAL_ROUTING_PROMPT) if subject_s == "数学" else "你是一位专业K-12教师，生成适合学生年龄段的测验题目。"},
                 {"role": "user", "content": prompt},
             ], temperature=0.3)
+            # Cloud models often wrap the requested question array in an envelope
+            # object (e.g. {"quiz_title": ..., "questions": [...]}). Unwrap common
+            # envelope keys before the list check, otherwise every cloud-backend
+            # quiz request degrades to the error Quiz (found deploying glm-5 via
+            # fusion-gateway, 2026-12-12).
+            if isinstance(questions, dict):
+                for key in ("questions", "items", "data", "题目"):
+                    if isinstance(questions.get(key), list):
+                        questions = questions[key]
+                        break
             if isinstance(questions, list):
                 # ENG-13: skip non-dict items (string/None), tolerate non-int points, no more crash
                 # A6: question stems/options/answers pass the safety filter — content reaching students must be clean

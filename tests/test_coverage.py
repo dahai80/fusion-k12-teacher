@@ -618,6 +618,22 @@ class TestMockSuccess:
         _assert_prompt(captured, "数学", "3", "加法")
         assert len(quiz.questions) == 1
 
+    # Cloud models wrap the requested array in an envelope object — engine must
+    # unwrap common keys instead of degrading to the error Quiz (glm-5 via
+    # fusion-gateway returns {"quiz_title": ..., "questions": [...]}).
+    @pytest.mark.asyncio
+    async def test_curriculum_quiz_envelope_unwrap(self):
+        engine = CurriculumEngine()
+        chat, _ = _capturing_mock(
+            '{"quiz_title": "测验", "grade_level": 3, "total_points": 5, "questions": ['
+            '{"question": "1+1=?", "type": "multiple_choice", "options": ["1","2","3"], "answer": "2", "points": 5, "difficulty": "easy"}]}'
+        )
+        engine.mlx.chat = chat
+        engine.mlx.chat_json = wrap_chat_json(chat)
+        quiz = await engine.generate_quiz("数学", "3", "加法", num_questions=1)
+        assert len(quiz.questions) == 1
+        assert quiz.error == ""
+
     # Test essay grading success path.
     @pytest.mark.asyncio
     async def test_assessment_essay_success(self):
