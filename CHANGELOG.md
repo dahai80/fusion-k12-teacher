@@ -7,8 +7,8 @@ doc_type: changelog
 title: { zh: "Fusion-K12-Teacher 变更记录", en: "Fusion-K12-Teacher changelog" }
 audience: engineer
 status: draft
-version: 2.2.11
-updated: 2026-12-01
+version: 2.2.12
+updated: 2026-12-12
 owner: "@dahai"
 source_of_truth:
   - CHANGELOG.md
@@ -16,6 +16,10 @@ source_of_truth:
 ---
 
 # Changelog
+
+## 2.2.12
+
+- fix: relax the `cryptography` upper bound from `<46` to `<52` in the `test` and `cluster` extras — the old pin downgraded cryptography on install, breaking pyopenssl/service-identity in the shared root venv (both require >=47/49); found during the Ubuntu 26.04 / Python 3.13 compatibility verification (2026-12-12), where all 78 cryptography-dependent tests passed against cryptography 50.0.2.
 
 ## 2.2.11
 
