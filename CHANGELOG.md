@@ -7,7 +7,7 @@ doc_type: changelog
 title: { zh: "Fusion-K12-Teacher 变更记录", en: "Fusion-K12-Teacher changelog" }
 audience: engineer
 status: draft
-version: 2.2.15
+version: 2.2.16
 updated: 2026-12-14
 owner: "@dahai"
 source_of_truth:
@@ -16,6 +16,11 @@ source_of_truth:
 ---
 
 # Changelog
+
+## 2.2.16
+
+- feat(web): drop the standalone login page — direct access to the module now whole-page redirects to the union shell k12 deep link (`/shell/fusion-k12-teacher/`), which is fronted by the fusion-site login; removed the `/login` route, `Login.vue`, and the header "教师登录" button. In-shell (iframe) behavior unchanged: the host owns the login state (issue #30). `?standalone=1` remains as a dev escape hatch.
+- chore: switch the local deployment default model to `glm-5` via fusion-gateway (runtime `.env` only; the packaged fallback stays a local offline model).
 
 ## 2.2.15
 
