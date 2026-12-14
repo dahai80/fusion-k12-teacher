@@ -7,8 +7,8 @@ doc_type: changelog
 title: { zh: "Fusion-K12-Teacher 变更记录", en: "Fusion-K12-Teacher changelog" }
 audience: engineer
 status: draft
-version: 2.2.13
-updated: 2026-12-12
+version: 2.2.14
+updated: 2026-12-14
 owner: "@dahai"
 source_of_truth:
   - CHANGELOG.md
@@ -16,6 +16,11 @@ source_of_truth:
 ---
 
 # Changelog
+
+## 2.2.14
+
+- fix: declare runtime dependencies (PR #53, issue #51) — `click`, `fastapi`, `uvicorn`, `apscheduler` moved to `[project] dependencies`; a fresh `pip install -e .` previously produced a broken `fusion-k12` CLI (`ModuleNotFoundError: click`).
+- fix: normalize `FUSION_MLX_URL` missing `/v1` (PR #53, issue #52 part 1) — append `/v1` when the configured URL has no path component instead of silently 404ing `/models`; documented the suffix requirement in `.env.example`. Part 2 (health degraded for 60s) not reproducible: `/api/health` probes live per request; closed with evidence.
 
 ## 2.2.13
 
