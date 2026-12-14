@@ -44,6 +44,22 @@ class TestMLXClient:
         client = MLXClient(model="explicit-model")
         assert client.model == "explicit-model"
 
+    def test_base_url_without_path_gets_v1(self):
+        # issue #52: bare host:port would silently 404 on /models — append /v1
+        assert MLXClient(base_url="http://127.0.0.1:11432").base_url == "http://127.0.0.1:11432/v1"
+
+    def test_base_url_with_v1_kept(self):
+        assert MLXClient(base_url="http://127.0.0.1:11432/v1").base_url == "http://127.0.0.1:11432/v1"
+
+    def test_base_url_with_custom_path_kept(self):
+        # non-empty path (proxy rewrite, cloud vendor base) is left untouched
+        assert MLXClient(base_url="https://api.example.com/openai/v1").base_url == "https://api.example.com/openai/v1"
+
+    def test_env_url_without_path_normalized(self, monkeypatch):
+        monkeypatch.setenv("FUSION_MLX_URL", "http://127.0.0.1:11432")
+        client = MLXClient(model="test-model")
+        assert client.base_url == "http://127.0.0.1:11432/v1"
+
 
 class TestCurriculumEngine:
     def test_lesson_plan_defaults(self):
