@@ -10,6 +10,13 @@ dependencies = [
     "pydantic>=2.0.0,<3.0.0",
     # serve 进程标题显示服务名 k12-teacher-serve (ps/top 可辨识, 不裸露 python)
     "setproctitle>=1.3.0,<2.0.0",
+    # issue #51: cli.py imports click at module level (ModuleNotFoundError on a
+    # fresh install); fastapi/uvicorn/apscheduler back the `fusion-k12 serve`
+    # path — all four are runtime-required, not optional.
+    "click>=8.1.0",
+    "fastapi>=0.104.0",
+    "uvicorn>=0.24.0",
+    "apscheduler>=3.10.0",
 ]
 
 [project.optional-dependencies]

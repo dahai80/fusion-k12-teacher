@@ -11,6 +11,7 @@ import logging
 import os
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -26,6 +27,17 @@ _FALLBACK_MODEL = "Qwen3.5-9B-4bit"
 
 def _env_url() -> str:
     return os.environ.get("FUSION_MLX_URL", _FALLBACK_URL)
+
+
+def _normalize_base_url(url: str) -> str:
+    # issue #52: endpoint paths (/models, /chat/completions) are built on top of
+    # base_url, so the value must include /v1. A bare host:port silently 404s on
+    # /models and health reports backend:down with no hint why — append /v1 when
+    # the configured URL has no path component.
+    parts = urlsplit(url)
+    if not parts.path or parts.path == "/":
+        url = url.rstrip("/") + "/v1"
+    return url
 
 
 def _env_model() -> str:
@@ -115,7 +127,7 @@ except ImportError:
 class MLXClient:
 
     def __init__(self, model: str = "", base_url: str = ""):
-        self.base_url = (base_url or _env_url()).rstrip("/")
+        self.base_url = _normalize_base_url((base_url or _env_url()).rstrip("/"))
         # issue #18: read FUSION_MLX_MODEL env in __init__ — previously only model="" left it
         # empty, the env model was only assigned at first chat via _auto_select_model, so
         # self.model stayed empty before health probes and reported "auto", misleading ops.
