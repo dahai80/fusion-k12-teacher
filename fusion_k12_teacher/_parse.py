@@ -19,6 +19,24 @@ logger = logging.getLogger(__name__)
 
 _MAX_PARSE_LEN = 200000
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
+# Backslash not starting a valid JSON escape (\" \\ \/ \b \f \n \r \t \uXXXX).
+_INVALID_ESCAPE_RE = re.compile(r'\\(?!["\\/bfnrtu])')
+# \f/\b immediately followed by a letter: LaTeX command fragment (\frac, \binom),
+# not a formfeed/backspace escape — LLMs never emit real control characters there.
+# \t needs 2+ following letters (\times, \triangle) so a legit tab before one letter
+# ("a\tb") stays a tab.
+_LATEX_ESCAPE_RE = re.compile(r'\\([bf])(?=[A-Za-z])')
+_LATEX_T_RE = re.compile(r'\\t(?=[A-Za-z]{2})')
+
+
+def _repair_invalid_escapes(candidate: str) -> str:
+    # LLMs frequently emit LaTeX like \(\pi\) or \frac{1}{2} inside JSON strings with
+    # single backslashes — invalid JSON escapes that make json.loads fail on otherwise
+    # well-formed replies, or silently degrade (\frac loads as formfeed + "rac").
+    # Double the backslash so json.loads keeps the LaTeX verbatim.
+    out = _INVALID_ESCAPE_RE.sub(r"\\\\", candidate)
+    out = _LATEX_ESCAPE_RE.sub(r"\\\\\1", out)
+    return _LATEX_T_RE.sub(r"\\\\t", out)
 
 
 # Balanced-brace scan, returns the first complete JSON object/array.
@@ -72,6 +90,15 @@ def parse_json(text: Any) -> Any:
     else:
         candidate = _extract_first_json(text)
     if not candidate:
+        return None
+    if "\\" in candidate:
+        # Repaired-first: rescues LaTeX-laden replies; identical output when the
+        # candidate has no suspicious escape sequences.
+        for attempt in (_repair_invalid_escapes(candidate), candidate):
+            try:
+                return json.loads(attempt)
+            except json.JSONDecodeError:
+                continue
         return None
     try:
         return json.loads(candidate)

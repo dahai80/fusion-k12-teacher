@@ -134,6 +134,25 @@ class TestCurriculumDeep:
         result = engine._parse_json("not json")
         assert result is None
 
+    def test_parse_json_latex_invalid_escapes(self):
+        # LLM writes LaTeX with single backslashes inside JSON strings (\(\pi\)) —
+        # invalid JSON escapes; the repair pass must recover the reply.
+        engine = CurriculumEngine()
+        r = engine._parse_json('{"q": "取 \\(\\pi \\approx 3.14\\) 的值"}')
+        assert r == {"q": "取 \\(\\pi \\approx 3.14\\) 的值"}
+
+    def test_parse_json_latex_valid_escape_commands(self):
+        # \frac / \times would load as formfeed+rac / tab+imes (valid escapes) —
+        # the LaTeX heuristic must keep the backslash verbatim.
+        engine = CurriculumEngine()
+        r = engine._parse_json('{"f": "\\frac{1}{2}", "t": "a\\times b", "tri": "\\triangle ABC"}')
+        assert r == {"f": "\\frac{1}{2}", "t": "a\\times b", "tri": "\\triangle ABC"}
+
+    def test_parse_json_preserves_legit_control_escapes(self):
+        engine = CurriculumEngine()
+        r = engine._parse_json('{"a": "line1\\nline2", "t": "x\\ty", "tab": "a\\tb"}')
+        assert r == {"a": "line1\nline2", "t": "x\ty", "tab": "a\tb"}
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Assessment Engine deep coverage

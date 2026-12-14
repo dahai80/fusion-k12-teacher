@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
   NCard, NSpace, NTag, NCollapse, NCollapseItem, NEmpty, NCode, NButton,
   NDescriptions, NDescriptionsItem, NTimeline, NTimelineItem, NList, NListItem, NThing,
   NProgress, NStatistic,
 } from 'naive-ui'
+import MathSceneDialog from '@/components/MathSceneDialog.vue'
 
 const props = defineProps<{
   loading: boolean
@@ -169,6 +170,15 @@ const unitPlan = computed(() => {
 })
 
 const scoreColor = (pct: number) => pct >= 80 ? '#18a058' : pct >= 60 ? '#f0a020' : '#d03050'
+
+// 动画演示: 任意题目一键指向场景动画对话框 (scene-compile → SceneCanvas)
+const sceneDialogShow = ref(false)
+const sceneDialogText = ref('')
+
+function openSceneAnimation(text: string) {
+  sceneDialogText.value = String(text || '')
+  sceneDialogShow.value = true
+}
 </script>
 
 <template>
@@ -278,6 +288,7 @@ const scoreColor = (pct: number) => pct >= 80 ? '#18a058' : pct >= 60 ? '#f0a020
               <template #header>{{ `${i + 1}. ${q.question}` }}</template>
               <template #header-extra>
                 <n-space>
+                  <n-button size="tiny" type="primary" secondary @click="openSceneAnimation(q.question)">动画演示</n-button>
                   <n-tag v-if="q.difficulty" size="small" :type="DIFFICULTY_TYPE[q.difficulty] || 'info'">{{ q.difficulty }}</n-tag>
                   <n-tag v-if="q.points" size="small">{{ q.points }} 分</n-tag>
                 </n-space>
@@ -302,7 +313,10 @@ const scoreColor = (pct: number) => pct >= 80 ? '#18a058' : pct >= 60 ? '#f0a020
       <n-descriptions v-if="simpleFields.length" label-placement="left" bordered :column="2" size="small">
         <n-descriptions-item v-for="f in simpleFields" :key="f.label" :label="f.label">{{ f.value }}</n-descriptions-item>
       </n-descriptions>
-      <n-card title="题目" size="small" :bordered="false" style="margin-top: 12px"><div style="font-size: 16px; line-height: 1.8">{{ result.question }}</div></n-card>
+      <n-card title="题目" size="small" :bordered="false" style="margin-top: 12px">
+        <div style="font-size: 16px; line-height: 1.8">{{ result.question }}</div>
+        <n-button size="small" type="primary" secondary style="margin-top: 8px" @click="openSceneAnimation(result.question)">动画演示</n-button>
+      </n-card>
       <n-card v-if="asArray(result.hints).length" title="提示" size="small" :bordered="false" style="margin-top: 12px">
         <n-list><n-list-item v-for="(h, i) in asArray(result.hints)" :key="i"><n-thing :description="`${i + 1}. ${h}`" /></n-list-item></n-list>
       </n-card>
@@ -708,6 +722,7 @@ const scoreColor = (pct: number) => pct >= 80 ? '#18a058' : pct >= 60 ? '#f0a020
 
     <n-empty v-else description="尚未生成" />
   </n-card>
+  <math-scene-dialog v-model:show="sceneDialogShow" :initial-text="sceneDialogText" />
 </template>
 
 <style>

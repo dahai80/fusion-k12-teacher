@@ -7,7 +7,7 @@ doc_type: changelog
 title: { zh: "Fusion-K12-Teacher 变更记录", en: "Fusion-K12-Teacher changelog" }
 audience: engineer
 status: draft
-version: 2.2.14
+version: 2.2.15
 updated: 2026-12-14
 owner: "@dahai"
 source_of_truth:
@@ -16,6 +16,11 @@ source_of_truth:
 ---
 
 # Changelog
+
+## 2.2.15
+
+- feat: one-click "动画演示" (animated demo) for any math problem (web) — new `MathSceneDialog.vue` modal (editable problem text + compile-and-play) wrapping the existing `SceneCanvas` renderer; wired into `ResultViewer` quiz and exercise blocks so every generated question can point straight to its scene animation. Backed by the existing `POST /api/course/math/scene-compile` route, no backend surface change.
+- fix: `parse_json` now repairs LaTeX-laden LLM replies — single-backslash escapes (`\(\pi\)`, `\frac`, `\times`, `\triangle`) previously failed `json.loads` (or silently loaded `\frac` as formfeed + "rac"), degrading otherwise-valid quiz/exercise generations to 502; invalid escapes are doubled and `\f`/`\b`/`\t`-followed-by-letters are treated as LaTeX fragments, with legit `\n`/`\t` control escapes preserved. 3 new parse tests.
 
 ## 2.2.14
 
