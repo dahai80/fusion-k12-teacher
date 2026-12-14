@@ -128,8 +128,7 @@ function handleSelect(key: string) {
                 <n-tag :type="healthTag.type" size="small" round>{{ healthTag.label }}</n-tag>
                 <n-button size="tiny" quaternary @click="health.poll()">{{ t('刷新', 'Refresh') }}</n-button>
                 <n-text v-if="auth.teacher" depth="2" style="font-size: 12px">{{ auth.teacher.name || auth.teacher.username }}</n-text>
-                <n-button v-if="!auth.isLoggedIn" size="tiny" quaternary @click="router.push('/login')">{{ t('教师登录', 'Teacher Login') }}</n-button>
-                <n-button v-if="auth.isLoggedIn" size="tiny" quaternary @click="auth.logout().then(() => router.push('/login'))">{{ t('退出', 'Sign Out') }}</n-button>
+                <n-button v-if="auth.isLoggedIn" size="tiny" quaternary @click="auth.logout()">{{ t('退出', 'Sign Out') }}</n-button>
               </n-space>
             </n-layout-header>
             <n-layout-content content-style="padding: 20px;" style="height: calc(100vh - 48px); overflow: auto">

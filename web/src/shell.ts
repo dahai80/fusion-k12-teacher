@@ -20,3 +20,15 @@ export const embeddedParam = (): boolean => {
 // 嵌入态 = 在 iframe 内 (对齐 cowork sdk.ts 约定: shell 生产 iframe 不带
 // ?embedded=1, 该参数仅 dev 覆盖时追加; 父窗口存在即视为宿主托管)
 export const inShell = (): boolean => isEmbedded()
+
+// Union shell 入口 (登录由 fusion-site 持有): standalone 直接访问本模块时
+// 整页跳转到 shell 的 k12 模块深链 (v2.2.5 manifest 注册, entry 路径)。
+export const shellLoginUrl = (): string => {
+    let host = '127.0.0.1'
+    try {
+        host = window.location.hostname || host
+    } catch {
+        // non-browser context — keep default
+    }
+    return `http://${host}:11432/shell/fusion-k12-teacher/`
+}

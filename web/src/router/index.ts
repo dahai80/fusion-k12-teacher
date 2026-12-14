@@ -1,9 +1,8 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { inShell } from '@/shell'
+import { inShell, shellLoginUrl } from '@/shell'
 
 const routes: RouteRecordRaw[] = [
-  { path: '/login', name: 'login', component: () => import('@/pages/Login.vue'), meta: { public: true, title: '登录', titleEn: 'Login' } },
   { path: '/materials', name: 'materials', component: () => import('@/pages/MyMaterials.vue'), meta: { title: '我的资源库', titleEn: 'My Materials' } },
   { path: '/', redirect: '/dashboard' },
   { path: '/dashboard', name: 'dashboard', component: () => import('@/pages/Dashboard.vue'), meta: { title: '工作台', titleEn: 'Dashboard' } },
@@ -64,19 +63,25 @@ export const router = createRouter({
 
 router.beforeEach((to, _from, next) => {
   const auth = useAuthStore()
-  // issue #30: shell 嵌入态登录由宿主持有, 不强制跳转模块自有登录页 —
-  // 教师绑定 (资源库自动保存) 仍可经 /login 自愿登录
+  // issue #30: shell 嵌入态登录由宿主 (fusion-site 登录) 持有, 模块免登录
   if (inShell()) {
     next()
     return
   }
-  if (!auth.isLoggedIn && !to.meta.public) {
-    // 未登录访问受保护页 → 登录页带 reason=auth, 页面据此显示"请先登录"提示
-    // (原静默重定向让用户误以为菜单"点击没反应")
-    next({ path: '/login', query: { reason: 'auth', from: to.fullPath } })
-  } else if (auth.isLoggedIn && to.path === '/login') {
-    next('/dashboard')
-  } else {
-    next()
+  // Standalone access no longer has its own login page — the union shell
+  // (fronted by the fusion-site login) is the single entry. ?standalone=1
+  // is a dev escape hatch for local SPA development without the shell.
+  if (!auth.isLoggedIn && !to.meta.public && !standaloneEscape()) {
+    window.location.href = shellLoginUrl()
+    return
   }
+  next()
 })
+
+function standaloneEscape(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('standalone') === '1'
+  } catch {
+    return false
+  }
+}
