@@ -7,8 +7,8 @@ doc_type: changelog
 title: { zh: "Fusion-K12-Teacher 变更记录", en: "Fusion-K12-Teacher changelog" }
 audience: engineer
 status: draft
-version: 2.2.16
-updated: 2026-12-14
+version: 2.2.17
+updated: 2026-12-21
 owner: "@dahai"
 source_of_truth:
   - CHANGELOG.md
@@ -16,6 +16,10 @@ source_of_truth:
 ---
 
 # Changelog
+
+## 2.2.17
+
+Fixed: issue #54 — digital human avatar plugin now imports `MuseTalkPipeline` via `fusion_mlx.public_api` instead of internal submodules; `sys.path` source-tree injection only happens when `FUSION_MLX_SOURCE` is explicitly set (no silent home-directory probing). New test gate fails on non-public `fusion_mlx` imports inside the package. `scripts/convert_musetalk_native.py` uses the public pipeline export; `save_native` promotion requested upstream (fusion-mlx#2056).
 
 ## 2.2.16
 

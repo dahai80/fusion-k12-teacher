@@ -1,4 +1,4 @@
-# MuseTalkAvatar — digital human plugin for fusion_mlx.video.musetalk_mlx.
+# MuseTalkAvatar — digital human plugin backed by fusion_mlx.public_api.MuseTalkPipeline.
 #
 # In-process library API (not HTTP): encode_audio_from_wav(wav) -> mel chunks,
 # render(latent_batch, audio_chunks) -> (B,256,256,3) BGR uint8 frames.
@@ -51,32 +51,32 @@ def _thread_name() -> str:
 
 def _resolve_fusion_mlx_source() -> str | None:
     env_src = os.environ.get("FUSION_MLX_SOURCE", "").strip()
-    candidates = [env_src] if env_src else []
-    candidates += [
-        str(Path.home() / "fusion" / "fusion-mlx"),
-        str(Path.home() / "claude-home" / "fusion-mlx"),
-    ]
-    for c in candidates:
-        if c and Path(c, "fusion_mlx", "video", "musetalk_mlx").is_dir():
-            return c
+    if env_src and Path(env_src, "fusion_mlx", "public_api.py").is_file():
+        return env_src
     return None
 
 
 def _try_import_musetalk():
     try:
-        from fusion_mlx.video.musetalk_mlx.pipeline_mlx import MuseTalkPipeline as _P
-        return _P
+        from fusion_mlx.public_api import MuseTalkPipeline
+        return MuseTalkPipeline
     except Exception:
-        src = _resolve_fusion_mlx_source()
-        if src and src not in sys.path:
-            sys.path.insert(0, src)
-            logger.info("avatar_musetalk: injected fusion-mlx source path %s", src)
-        try:
-            from fusion_mlx.video.musetalk_mlx.pipeline_mlx import MuseTalkPipeline as _P
-            return _P
-        except Exception as exc:
-            logger.warning("avatar_musetalk: MuseTalk not importable (%s), degrading to StaticAvatar", str(exc)[:120])
-            return None
+        pass
+    src = _resolve_fusion_mlx_source()
+    if not src:
+        logger.warning(
+            "avatar_musetalk: fusion_mlx not importable and FUSION_MLX_SOURCE not set to a fusion-mlx checkout, degrading to StaticAvatar"
+        )
+        return None
+    if src not in sys.path:
+        sys.path.insert(0, src)
+        logger.info("avatar_musetalk: injected FUSION_MLX_SOURCE path %s", src)
+    try:
+        from fusion_mlx.public_api import MuseTalkPipeline
+        return MuseTalkPipeline
+    except Exception as exc:
+        logger.warning("avatar_musetalk: MuseTalk not importable (%s), degrading to StaticAvatar", str(exc)[:120])
+        return None
 
 
 _MuseTalkPipeline = _try_import_musetalk()
@@ -153,7 +153,7 @@ class MuseTalkAvatar(AvatarPlugin):
         if self._low_mem:
             logger.warning("avatar_musetalk[%s]: available memory <4GB, render degrades to idle-only", self.session_id)
         if not _HAS_MUSETALK:
-            logger.warning("avatar_musetalk[%s]: fusion_mlx.video.musetalk_mlx not importable, available=False", self.session_id)
+            logger.warning("avatar_musetalk[%s]: MuseTalkPipeline not importable via public_api, available=False", self.session_id)
             self._available = False
             return
         try:

@@ -600,3 +600,52 @@ class TestDigitalHumanManager:
                 await mgr.create_session("math", "另一题", "3")
         finally:
             mod._GATE_TIMEOUT = old
+
+
+# ---------- fusion_mlx public-import policy (issue #54) ----------
+
+class TestFusionMlxImportPolicy:
+    ALLOWED_PREFIXES = ("fusion_mlx", "fusion_mlx.public_api")
+
+    def _iter_py_files(self):
+        from pathlib import Path
+
+        import fusion_k12_teacher
+        root = Path(fusion_k12_teacher.__file__).parent
+        yield from sorted(root.rglob("*.py"))
+
+    def test_package_imports_only_public_fusion_mlx(self):
+        import re
+        pat = re.compile(r"^\s*(?:from|import)\s+(fusion_mlx(?:\.\w+)*)", re.MULTILINE)
+        violations = []
+        for p in self._iter_py_files():
+            src = p.read_text(encoding="utf-8")
+            for m in pat.finditer(src):
+                mod = m.group(1)
+                if mod not in self.ALLOWED_PREFIXES:
+                    violations.append(f"{p.name}: {mod}")
+        assert violations == [], f"non-public fusion_mlx imports: {violations}"
+
+    def test_try_import_no_path_injection_without_env(self, monkeypatch):
+        import sys
+
+        import fusion_k12_teacher.digital_human.plugins.avatar_musetalk as mod
+        monkeypatch.delenv("FUSION_MLX_SOURCE", raising=False)
+        before = list(sys.path)
+        result = mod._try_import_musetalk()
+        assert sys.path == before
+        assert result is None or hasattr(result, "from_pretrained")
+
+    def test_try_import_uses_env_source_path(self, monkeypatch, tmp_path):
+        import sys
+
+        import fusion_k12_teacher.digital_human.plugins.avatar_musetalk as mod
+        (tmp_path / "fusion_mlx").mkdir()
+        (tmp_path / "fusion_mlx" / "public_api.py").write_text("")
+        monkeypatch.setenv("FUSION_MLX_SOURCE", str(tmp_path))
+        monkeypatch.setitem(sys.modules, "fusion_mlx", None)
+        monkeypatch.setitem(sys.modules, "fusion_mlx.public_api", None)
+        result = mod._try_import_musetalk()
+        assert str(tmp_path) in sys.path
+        assert result is None
+        sys.path.remove(str(tmp_path))

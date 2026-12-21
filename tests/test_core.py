@@ -255,7 +255,7 @@ class TestContentGenerator:
 class TestModuleIntegrity:
     def test_all_modules_importable(self):
         import fusion_k12_teacher
-        assert fusion_k12_teacher.__version__ == "2.2.16"
+        assert fusion_k12_teacher.__version__ == "2.2.17"
 
     def test_cli_importable(self):
         from fusion_k12_teacher import cli

@@ -8,7 +8,12 @@ from pathlib import Path
 
 sys.path.insert(0, "/Users/dahai/fusion/fusion-mlx")
 
-from fusion_mlx.video.musetalk_mlx.pipeline_mlx import MuseTalkPipeline
+from fusion_mlx.public_api import MuseTalkPipeline
+
+# save_native is not yet in fusion_mlx.public_api — upstream promotion requested
+# (fusion-mlx issue, see issue #54 in fusion-k12-teacher). Internal import kept
+# until the public export lands; this script lives outside the k12 package and
+# is exempt from the public-import lint.
 from fusion_mlx.video.musetalk_mlx.utils.weights import save_native
 
 SRC = Path("/Users/dahai/.fusion-mlx/models/models--TMElyralab--MuseTalk/snapshots/3ef28bc5cff08c90ad8178a25f1b570cd800170f")
